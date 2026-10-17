@@ -1,55 +1,63 @@
 <template>
   <div class='shadow-box-entry estimate'>
-    <div class='estimate-header'>
-      <div class='estimate-header-name'>{{ estimate.customer_detail.name }}</div>
-      <div class='estimate-header-status'>{{ estimate.formatted_status }}</div>
+    <!-- Header doubles as the link into the quote -->
+    <router-link class='estimate-header' :to='estimateLink'>
+      <div class='estimate-header-left'>
+        <span class='estimate-header-name'>{{ estimate.customer_detail.name }}</span>
+        <span v-if='priority' class='priority-badge' :class='priorityBadgeClass'>Prio {{ priority }}</span>
+      </div>
+      <div class='estimate-header-right'>
+        <span class='estimate-status'>
+          <span class='dot' :class='stateDotClass'></span>
+          <span v-if='stateLabel' class='estimate-state-note'>({{ stateLabel }})</span>
+          {{ estimate.formatted_status }}
+        </span>
+        <b-icon icon='chevron-right' class='estimate-chevron'></b-icon>
+      </div>
+    </router-link>
+
+    <!-- Meta strip: difficulty + work window -->
+    <div class='estimate-meta'>
+      <app-pill v-if='estimate.difficulty' icon='bar-chart-fill' :text='estimate.difficulty' :tone='difficultyTone' filled capitalize></app-pill>
+      <span class='work-dates' :class="{ 'work-dates-empty': !estimate.work_start_date }">
+        <b-icon icon='calendar-event'></b-icon>
+        <template v-if='estimate.work_start_date'>
+          {{ estimate.work_start_date | localizeDateRange(estimate.work_end_date, 'short') }}
+        </template>
+        <template v-else>No work dates set</template>
+      </span>
+      <b-icon v-if='estimate.has_images' icon='images' class='images-icon' title='Has images'></b-icon>
     </div>
 
     <div class='estimate-body'>
-      <div class='estimate-body-row' v-if='estimate.work_start_date'>
-        <b-icon icon='clock' class='contact-icon'></b-icon>
-        {{ estimate.work_start_date | localizeDate }} - {{ estimate.work_end_date | localizeDate }}
+      <div class='estimate-parent' v-if='estimate.customer.name != estimate.customer_detail.name'>
+        Parent: {{ estimate.customer.name }}
       </div>
 
-      <div class='contact-row'>
-        <div class='estimate-body-row' v-if='estimate.site && estimate.site.address'>
-          <b-icon icon='globe' class='contact-icon'></b-icon>
-          <a :href="'http://maps.google.com/?q=' + encodeURIComponent(estimate.site.address.full_address)" target='_blank'>
-            {{ estimate.site.address.full_address }}
-          </a>
-        </div>
-        <div class='estimate-additional-message' v-if='estimate.additional_message != null'>{{ estimate.additional_message }}</div>
+      <div class='estimate-body-row' v-if='estimate.site && estimate.site.address'>
+        <b-icon icon='globe' class='contact-icon'></b-icon>
+        <a :href="'http://maps.google.com/?q=' + encodeURIComponent(estimate.site.address.full_address)" target='_blank'>
+          {{ estimate.site.address.full_address }}
+        </a>
       </div>
+
       <div class='estimate-body-row'>
         <b-icon icon='telephone' class='contact-icon'></b-icon>
         <a :href="'tel:' + estimate.customer_detail.phone">{{ estimate.customer_detail.phone }}</a>
-        <b-icon icon='envelope' class='contact-icon' id='email-row'></b-icon>
+        <b-icon icon='envelope' class='contact-icon email-icon'></b-icon>
         <a :href="'mailto:' + estimate.customer_detail.email">{{ estimate.customer_detail.email }}</a>
       </div>
-    </div>
 
-    <div class='estimate-footer'>
-      <div class='estimate-footer-left'>
-        Crew Lead: {{ estimate.arborist.name }}
-      </div>
-
-      <div class='estimate-footer-right'>
-
-        <router-link class='estimate-link' :to='"/admin/estimates/" + estimate.id'>
-          Details
-        </router-link>
+      <div class='estimate-additional-message' v-if='estimate.additional_message'>
+        <b-icon icon='chat-left-text' class='contact-icon'></b-icon>
+        {{ estimate.additional_message }}
       </div>
     </div>
-
   </div>
 </template>
 
 <script>
-import TimelineModal from './timelineModal';
-import ActionsList from './actionsList';
-import EventBus from '@/store/eventBus'
-import { mapState } from 'vuex'
-import TagList from '@/components/tags/views/list.vue'
+import { difficultyTone } from '@/lib/estimateTones'
 
 export default {
   props: {
@@ -58,22 +66,34 @@ export default {
       required: true
     }
   },
-  components: {
-    'app-timeline-modal': TimelineModal,
-    'app-estimate-actions-list': ActionsList,
-    'app-tag-list': TagList
-  },
-  computed: mapState({
-    mySchedule: state => state.estimateSettings.mySchedule
-  }),
-  methods:
-  {
-
+  computed: {
+    estimateLink() {
+      return `/admin/estimates/${this.estimate.id}`;
+    },
+    priority() {
+      return this.estimate.customer && this.estimate.customer.priority;
+    },
+    priorityBadgeClass() {
+      return `priority-badge-${this.priority}`;
+    },
+    stateDotClass() {
+      return `dot-state-${this.estimate.state}`;
+    },
+    // Surface the state alongside the status only when it adds info the
+    // status doesn't already convey (unknown / on hold).
+    stateLabel() {
+      const labels = { unknown: 'Unknown', on_hold: 'On Hold' };
+      return labels[this.estimate.state] || '';
+    },
+    difficultyTone() {
+      return difficultyTone(this.estimate.difficulty);
+    }
   }
 }
 </script>
 
 <style scoped>
+  /* Mirrors the quote card in ./single.vue so both lists read the same. */
   .estimate {
     width: 100%;
     margin-bottom: 8px;
@@ -82,98 +102,164 @@ export default {
     font-size: 12px;
   }
 
+  /* ---- Header (tap target into the quote) ---- */
   .estimate-header {
     display: flex;
+    align-items: center;
     justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid #eee;
+    color: inherit;
+    text-decoration: none;
+  }
 
-    border-width: 0 0 1px 0;
-    border-color: lightgray;
-    border-style: solid;
+  .estimate-header:hover {
+    background-color: #fcf7f7;
+  }
 
-    margin-bottom: 8px;
+  .estimate-header-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
   }
 
   .estimate-header-name {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--main-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .estimate-header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+
+  .estimate-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--secondary-red);
+    font-weight: 700;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .estimate-state-note {
+    color: #888;
     font-weight: 600;
-    padding: 4px;
   }
 
-  .estimate-additional-message {
-    font-size: 10px;
+  .estimate-chevron {
+    color: #bbb;
+    font-size: 13px;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex: 0 0 auto;
+  }
+
+  .dot-state-in_progress { background-color: #3b82f6; }
+  .dot-state-on_hold     { background-color: #f59e0b; }
+  .dot-state-done        { background-color: #10b981; }
+  .dot-state-unknown     { background-color: #9ca3af; }
+  .dot-state-cancelled   { background-color: #ef4444; }
+  .dot-state-transferred { background-color: #6b7280; }
+
+  /* ---- Priority badge (mirrors the detail header) ---- */
+  .priority-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.78em;
+    font-weight: 700;
+    color: #3a2e15;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    white-space: nowrap;
+  }
+
+  .priority-badge-1 { background: linear-gradient(135deg, #ffe066, #d4af37); }
+  .priority-badge-2 { background: linear-gradient(135deg, #f5e7a8, #e0c46c); }
+  .priority-badge-3 { background: linear-gradient(135deg, #e8e8e8, #b8b8b8); }
+  .priority-badge-4 { background: linear-gradient(135deg, #dcae84, #b8763e); color: #2e1a0a; }
+  .priority-badge-5 { background: linear-gradient(135deg, #c68a52, #8b4e1f); color: #fff; }
+
+  /* ---- Meta strip ---- */
+  .estimate-meta {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 5px 10px;
+    background-color: #fafafa;
+    border-bottom: 1px solid #eee;
   }
 
-  .estimate-unknown-header {
-    display: flex;
+  .work-dates {
+    display: inline-flex;
     align-items: center;
-    font-style: italic;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #444;
   }
 
-  .estimate-header-status {
-    background-color: var(--secondary-red);
-    color: white;
-    min-width: 30%;
-    display: flex;
-    justify-content: center;
-    padding: 4px;
+  .work-dates >>> .b-icon { color: var(--main-color); }
+  .work-dates-empty { color: #aaa; font-weight: 400; }
+  .work-dates-empty >>> .b-icon { color: #aaa; }
+
+  .images-icon {
+    margin-left: auto;
+    color: var(--main-color);
+    font-size: 13px;
   }
 
+  /* ---- Body ---- */
   .estimate-body {
     display: flex;
     flex-direction: column;
-    font-size: 12px;
-    padding-left: 4px;
-
-    border-width: 0 0 1px 0;
-    border-color: lightgray;
-    border-style: solid;
+    gap: 4px;
+    padding: 6px 10px;
   }
 
   .estimate-body-row {
     display: flex;
     align-items: center;
-    margin-bottom: 6px;
   }
 
-  .contact-row {
+  .estimate-parent {
+    color: #777;
+    font-size: 11px;
+  }
+
+  .estimate-additional-message {
     display: flex;
-    justify-content: space-between;
-    padding-right: 6px;
     align-items: flex-start;
+    color: #555;
+    white-space: pre-line;
   }
 
-  #email-row{
-    margin-left: 12px;
+  .estimate-additional-message .contact-icon {
+    margin-top: 2px;
+    flex: 0 0 auto;
   }
 
   .contact-icon {
     color: var(--main-color);
-    margin-right: 4px;
+    margin-right: 6px;
   }
 
-  .estimate-footer {
-    display: flex;
-    justify-content: space-between;
+  .email-icon {
+    margin-left: 16px;
   }
-
-  .estimate-footer-left {
-    display: flex;
-    align-items: center;
-    padding-left: 8px;
-  }
-
-  .estimate-footer-right {
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .estimate-link {
-    padding: 6px 12px;
-
-    border-width: 0 0 0 1px;
-    border-color: lightgray;
-    border-style: solid;
-  }
-
 </style>

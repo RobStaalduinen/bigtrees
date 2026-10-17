@@ -14,7 +14,7 @@
 
         <div class='timeline-row' v-if='estimate.work_start_date != null'>
           <b>Scheduled</b>
-          {{ estimate.work_start_date | localizeDate }} - {{ estimate.work_end_date | localizeDate }}
+          {{ estimate.work_start_date | localizeDateRange(estimate.work_end_date) }}
         </div>
 
         <div class='timeline-row' v-if='estimate.invoice.sent_at != null'>

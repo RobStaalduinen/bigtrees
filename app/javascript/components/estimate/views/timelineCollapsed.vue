@@ -33,7 +33,7 @@
             <b-icon icon='pencil-square' class='app-icon' v-b-toggle.timeline-schedule-work v-if="hasPermission('estimates', 'update')"></b-icon>
           </b-col>
           <b-col cols='8'>
-            {{ estimate.work_start_date | localizeDate }} - {{ estimate.work_end_date | localizeDate }}
+            {{ estimate.work_start_date | localizeDateRange(estimate.work_end_date) }}
           </b-col>
         </b-row>
 
@@ -43,7 +43,7 @@
             <b-icon icon='pencil-square' class='app-icon' v-b-toggle.timeline-schedule-work v-if="hasPermission('estimates', 'update')"></b-icon>
           </b-col>
           <!-- <b-col cols='8'>
-            {{ estimate.work_start_date | localizeDate }} - {{ estimate.work_end_date | localizeDate }}
+            {{ estimate.work_start_date | localizeDateRange(estimate.work_end_date) }}
           </b-col> -->
         </b-row>
 
@@ -87,6 +87,7 @@ export default {
     topMessage() {
       var estimate = this.estimate;
       var localizeDate = this.$options.filters.localizeDate;
+      var localizeDateRange = this.$options.filters.localizeDateRange;
 
       if(estimate.invoice.paid_at != null) {
         return `Paid: ${localizeDate(estimate.invoice.paid_at)}`
@@ -95,7 +96,7 @@ export default {
         return `Invoice Sent: ${localizeDate(estimate.invoice.send_at)}`
       }
       else if(estimate.work_start_date != null) {
-        return `Scheduled: ${localizeDate(estimate.work_start_date)} - ${ localizeDate(estimate.work_end_date) }`
+        return `Scheduled: ${localizeDateRange(estimate.work_start_date, estimate.work_end_date)}`
       }
       else if(estimate.quote_sent_date != null) {
         return `Quote Sent: ${localizeDate(estimate.quote_sent_date)}`

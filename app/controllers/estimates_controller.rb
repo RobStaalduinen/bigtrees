@@ -228,6 +228,9 @@ class EstimatesController < ApplicationController
       estimates.order(Arel.sql("estimates.difficulty IS NULL, FIELD(estimates.difficulty, 'easy', 'medium', 'hard') DESC, estimates.id DESC"))
     when 'difficulty_low'
       estimates.order(Arel.sql("estimates.difficulty IS NULL, FIELD(estimates.difficulty, 'easy', 'medium', 'hard') ASC, estimates.id DESC"))
+    when 'schedule'
+      # Nearest work start first; estimates without dates go last, by ID.
+      estimates.order(Arel.sql('estimates.work_start_date IS NULL, estimates.work_start_date ASC, estimates.id ASC'))
     else
       estimates.order('estimates.id DESC')
     end

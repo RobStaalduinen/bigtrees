@@ -167,6 +167,17 @@ Vue.filter('localizeDate', function(date) {
   return moment(date).format('MMMM Do, YYYY');
 })
 
+// Collapses a single-day range (or a missing end date) to just the start date.
+// Pass 'short' for abbreviated months (Oct vs October) where space is tight.
+Vue.filter('localizeDateRange', function(startDate, endDate, style) {
+  const format = style === 'short' ? 'MMM Do, YYYY' : 'MMMM Do, YYYY';
+  const start = moment(startDate).format(format);
+  if (!endDate || moment(endDate).isSame(startDate, 'day')) {
+    return start;
+  }
+  return `${start} - ${moment(endDate).format(format)}`;
+})
+
 Vue.filter('localizeDateTime', function(date) {
   return moment(date).format('MMMM Do, YYYY h:mm a');
 })

@@ -105,6 +105,28 @@ RSpec.describe EstimatesController, type: :controller do
         end
       end
 
+      context 'with sort_by=schedule param' do
+        it 'orders by nearest work start date, with undated estimates last by ID' do
+          build_estimate = lambda do |start_date|
+            create(:estimate, :complete, organization: organization,
+                                         arborist: arborist,
+                                         customer: create(:customer)).tap do |e|
+              e.update_columns(work_start_date: start_date, work_end_date: start_date)
+            end
+          end
+
+          later    = build_estimate.call(Date.today + 10)
+          undated  = build_estimate.call(nil)
+          sooner   = build_estimate.call(Date.today + 2)
+          estimate.update_columns(work_start_date: nil, work_end_date: nil)
+
+          get :index, params: { sort_by: 'schedule' }, format: :json
+          body = JSON.parse(response.body)
+          returned_ids = body['estimates'].map { |e| e['id'] }
+          expect(returned_ids).to eq([sooner.id, later.id, estimate.id, undated.id])
+        end
+      end
+
       context 'with created_after param' do
         it 'filters estimates created within the requested window' do
           get :index, params: { created_after: 'one_week' }, format: :json

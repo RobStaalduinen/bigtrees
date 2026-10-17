@@ -39,7 +39,7 @@
             <b>Work Date</b>
           </b-col>
           <b-col cols='8'>
-            {{ estimate.work_start_date | localizeDate }} - {{ estimate.work_end_date | localizeDate }}
+            {{ estimate.work_start_date | localizeDateRange(estimate.work_end_date) }}
           </b-col>
         </b-row>
 

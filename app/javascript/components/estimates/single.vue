@@ -30,7 +30,7 @@
     <div class='estimate-body'>
       <div class='estimate-body-row' v-if='mySchedule'>
         <b-icon icon='clock' class='contact-icon'></b-icon>
-        {{ estimate.work_start_date | localizeDate }} - {{ estimate.work_end_date | localizeDate }}
+        {{ estimate.work_start_date | localizeDateRange(estimate.work_end_date) }}
       </div>
 
       <div class='estimate-parent' v-if='estimate.customer.name != estimate.customer_detail.name'>
