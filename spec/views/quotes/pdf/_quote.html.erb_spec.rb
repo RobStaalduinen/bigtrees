@@ -80,4 +80,44 @@ RSpec.describe 'quotes/pdf/_quote.html.erb', type: :view do
       expect(rendered).not_to include('spacious')
     end
   end
+
+  describe 'parties' do
+    before do
+      estimate.site.update!(address: build(:address, street: '1 Site Rd', city: 'Huntsville'))
+    end
+
+    it 'shows the site as the service address on a quote' do
+      render_quote(estimate)
+
+      expect(rendered).to include('1 Site Rd, Huntsville')
+    end
+
+    it 'keeps the site as the service address on an invoice, even with an invoice address' do
+      estimate.customer_detail.update!(address: build(:address, street: '9 Billing Ave', city: 'Toronto'))
+      create(:invoice, estimate: estimate, number: '2609241')
+
+      render_quote(estimate, title: 'Invoice #2609241')
+
+      service = rendered[/Service address.*?<\/td>/m]
+      expect(service).to include('1 Site Rd, Huntsville')
+      expect(service).not_to include('9 Billing Ave')
+    end
+
+    it 'lists the invoice address under the customer when present' do
+      estimate.customer_detail.update!(address: build(:address, street: '9 Billing Ave', city: 'Toronto'))
+
+      render_quote(estimate)
+
+      customer = rendered[/Prepared for.*?<\/td>/m]
+      expect(customer).to include(estimate.customer_detail.name)
+      expect(customer).to include('9 Billing Ave, Toronto')
+    end
+
+    it 'omits the invoice address line when there is none' do
+      render_quote(estimate)
+
+      customer = rendered[/Prepared for.*?<\/td>/m]
+      expect(customer).not_to include('1 Site Rd')
+    end
+  end
 end

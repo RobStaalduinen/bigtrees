@@ -278,10 +278,16 @@ class Estimate < ActiveRecord::Base
 		(self.total_cost + self.tax_amount).round(2)
 	end
 
-  def quote_display_address
-    return site.full_address unless invoice&.number.present?
+  # Where the work happens. Quotes, invoices and receipts always show the site,
+  # never the billing address.
+  def service_address
+    site.full_address
+  end
 
-    customer_detail&.address&.full_address || site.full_address
+  # The estimate's (secondary) customer's invoice address, shown under the
+  # customer on quotes/invoices when one has been entered.
+  def invoice_address
+    customer_detail&.address&.full_address.presence
   end
 
 	def pdf_quote

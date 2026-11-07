@@ -61,10 +61,13 @@
         <%= [detail&.phone || estimate.customer&.phone,
              detail&.email || estimate.customer&.email].compact_blank.join(' &nbsp; ').html_safe %>
       </div>
+      <% if estimate.invoice_address.present? %>
+        <div class='party-detail'><%= estimate.invoice_address %></div>
+      <% end %>
     </td>
     <td>
       <div class='party-label'>Service address</div>
-      <div class='party-name'><%= estimate.quote_display_address %></div>
+      <div class='party-name'><%= estimate.service_address %></div>
     </td>
   </tr>
 </table>
